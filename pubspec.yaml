@@ -1,0 +1,101 @@
+name: artesanias_andinas_lab13
+description: >
+  App de gestión de productos artesanales andinos – SIS048 Desarrollo de Software II
+  Unidad II: Clean Architecture + Inversión de Control con get_it
+
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # ── Inyección de Dependencias ──────────────────────────────────────────────
+  get_it: ^7.7.0
+
+  # ── Gestión de Estado ─────────────────────────────────────────────────────
+  flutter_riverpod: ^2.5.1
+  riverpod_annotation: ^2.3.5
+
+  # ── Navegación ────────────────────────────────────────────────────────────
+  go_router: ^13.2.0
+
+  # ── Red / HTTP ────────────────────────────────────────────────────────────
+  dio: ^5.4.3+1
+  connectivity_plus: ^6.0.3
+
+  # ── Persistencia Local (Lab 11) ───────────────────────────────────────────
+  drift: ^2.18.0
+  drift_flutter: ^0.2.0
+  sqlite3_flutter_libs: ^0.5.0
+  path_provider: ^2.1.2
+  path: ^1.9.0
+
+  # ── Firebase (Labs 15-16 + Extensión) ───────────────────────────────────
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  firebase_storage: ^12.4.0
+  google_sign_in: ^6.2.1
+  sign_in_with_apple: ^6.1.2
+
+  # ── Seguridad (Lab 12) ────────────────────────────────────────────────────
+  flutter_secure_storage: ^9.2.2
+  encrypt: ^5.0.3
+  crypto: ^3.0.3
+
+  # ── Utilidades ────────────────────────────────────────────────────────────
+  equatable: ^2.0.5
+  dartz: ^0.10.1
+  intl: ^0.19.0
+
+  # ── UI ────────────────────────────────────────────────────────────────────
+  cached_network_image: ^3.3.1
+  flutter_svg: ^2.0.10+1
+
+  # ── Lab 17: GPS y Geolocalización ────────────────────────────────────────
+  # GPS: usa Platform Channels (MethodChannel + EventChannel) internamente
+  geolocator: ^13.0.2
+  # Gestión de permisos en runtime (Android + iOS)
+  permission_handler: ^11.3.1
+  # Mapa para visualizar la ruta del artesano
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.0
+
+  # ── Lab 18: Cámara y Biometría ───────────────────────────────────────────
+  # Captura de fotos: cámara + galería (usa Pigeon/MethodChannel internamente)
+  image_picker: ^1.1.2
+  # Autenticación biométrica: huella dactilar + Face ID (MethodChannel)
+  # Requiere FlutterFragmentActivity en Android (ver MainActivity.kt)
+  local_auth: ^2.3.0
+
+  # ── Lab 19: Asistente IA "Tupac" con Gemini ──────────────────────────────
+  # SDK oficial de Google AI para Dart — acceso directo con API Key de AI Studio
+  google_generative_ai: ^0.4.7
+  # Renderizar Markdown en las respuestas de Gemini
+  flutter_markdown: ^0.7.4
+  # Variables de entorno seguras para la API Key
+  flutter_dotenv: ^5.2.1
+  # UUIDs para IDs únicos de mensajes
+  uuid: ^4.4.0
+  # Compartir texto / archivos entre apps (Extensión Lab 19)
+  share_plus: ^10.1.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  riverpod_generator: ^2.4.0
+  build_runner: ^2.4.9
+  drift_dev: ^2.18.0
+  sqlite3: ">=2.1.0 <4.0.0"
+  mockito: ^5.4.4
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/

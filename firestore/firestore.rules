@@ -1,0 +1,168 @@
+rules_version = '2';
+
+// ============================================================================
+//  firestore.rules — Artesanías Andinas
+//  LAB 15/16 — Reglas de Seguridad de Firestore
+//  ──────────────────────────────────────────────────────────────────────────
+//  PRINCIPIO: Denegar todo por defecto, abrir granularmente.
+//  Estas reglas se publican en Firebase Console → Firestore → Rules.
+//
+//  VARIABLES DISPONIBLES:
+//    request.auth          → info del JWT de Firebase (null si no autenticado)
+//    request.auth.uid      → UID único del usuario
+//    request.auth.token    → claims del JWT (email, roles, custom claims)
+//    request.resource.data → datos que el cliente intenta escribir
+//    resource.data         → datos actuales en la BD
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── FUNCIÓN HELPER: ¿está autenticado? ─────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // ── FUNCIÓN HELPER: ¿es el propietario del documento? ──────────────
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    // ── FUNCIÓN HELPER: ¿tiene el rol especificado? ─────────────────────
+    function hasRole(role) {
+      return isAuthenticated()
+          && request.auth.token.get('role', '') == role;
+    }
+
+    // ── FUNCIÓN HELPER: ¿es admin? ──────────────────────────────────────
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    // ── FUNCIÓN HELPER: ¿es artesano? ──────────────────────────────────
+    function isArtisan() {
+      return hasRole('artisan');
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  COLECCIÓN: products
+    //  Catálogo de productos artesanales
+    // ══════════════════════════════════════════════════════════════════════
+    match /products/{productId} {
+
+      // Cualquier usuario AUTENTICADO puede VER productos
+      allow read: if isAuthenticated();
+
+      // Solo ARTESANOS pueden CREAR sus propios productos
+      allow create: if isArtisan()
+        && request.resource.data.artisanId == request.auth.uid
+        && request.resource.data.price > 0
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.keys().hasAll(['name','price','category','artisanId']);
+
+      // El artesano PROPIETARIO o un ADMIN puede MODIFICAR
+      allow update: if isAuthenticated()
+        && (resource.data.artisanId == request.auth.uid || isAdmin())
+        && request.resource.data.price > 0;
+
+      // Solo ADMINS pueden ELIMINAR
+      allow delete: if isAdmin();
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  COLECCIÓN: artisans
+    //  Perfiles de artesanos
+    // ══════════════════════════════════════════════════════════════════════
+    match /artisans/{artisanId} {
+
+      // Cualquier usuario autenticado puede VER artesanos
+      allow read: if isAuthenticated();
+
+      // El artesano edita su PROPIO perfil
+      allow write: if isOwner(artisanId) || isAdmin();
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  COLECCIÓN: users
+    //  Perfiles de usuarios (compradores)
+    // ══════════════════════════════════════════════════════════════════════
+    match /users/{userId} {
+
+      // El usuario accede SOLO a su propio perfil
+      allow read, write: if isOwner(userId);
+
+      // Admin puede leer todos los perfiles
+      allow read: if isAdmin();
+
+      // ── SUBCOLECCIÓN: favorites ──────────────────────────────────────
+      match /favorites/{productId} {
+        // El usuario gestiona SOLO sus propios favoritos
+        allow read, write: if isOwner(userId);
+      }
+
+      // ── SUBCOLECCIÓN: sync_log ───────────────────────────────────────
+      match /sync_log/{logId} {
+        // Solo el usuario y el sistema pueden ver el log
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  COLECCIÓN: orders
+    //  Pedidos — datos financieros sensibles
+    // ══════════════════════════════════════════════════════════════════════
+    match /orders/{orderId} {
+
+      // El COMPRADOR ve SUS pedidos
+      allow read: if isAuthenticated()
+        && request.auth.uid == resource.data.buyerId;
+
+      // El ARTESANO ve pedidos de SUS productos
+      allow read: if isAuthenticated()
+        && request.auth.uid == resource.data.artisanId;
+
+      // Admin ve todos los pedidos
+      allow read: if isAdmin();
+
+      // Solo usuarios con EMAIL VERIFICADO pueden crear pedidos
+      allow create: if isAuthenticated()
+        && request.auth.token.email_verified == true
+        && request.resource.data.buyerId == request.auth.uid
+        && request.resource.data.total > 0;
+
+      // NADIE modifica ni elimina pedidos desde el cliente
+      // Solo Cloud Functions con Admin SDK pueden hacerlo
+      allow update, delete: if false;
+    }
+
+    // ══════════════════════════════════════════════════════════════════════
+    //  COLECCIÓN: reviews
+    //  Reseñas de productos (ACTIVIDAD DE EXTENSIÓN Lab 15)
+    // ══════════════════════════════════════════════════════════════════════
+    match /products/{productId}/reviews/{reviewId} {
+
+      // Cualquier usuario autenticado puede LEER reseñas
+      allow read: if isAuthenticated();
+
+      // Un usuario puede crear UNA reseña por producto (reviewId == uid)
+      allow create: if isAuthenticated()
+        && reviewId == request.auth.uid
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment.size() >= 10;
+
+      // El autor puede EDITAR su propia reseña
+      allow update: if isAuthenticated()
+        && reviewId == request.auth.uid;
+
+      // El autor o un admin puede ELIMINAR
+      allow delete: if isAuthenticated()
+        && (reviewId == request.auth.uid || isAdmin());
+    }
+
+    // ── Denegar todo lo demás ────────────────────────────────────────────
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
